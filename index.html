@@ -88,6 +88,15 @@ details p{color:var(--muted);font-size:14px;margin:8px 0}
 .toast.show{display:block}
 .btn.claim{background:var(--gold);border-color:var(--navy);color:var(--navy);display:none}
 .btn.claim.show{display:inline-block}
+.cell.pic{padding:0;align-items:flex-end}
+.cell.pic{background:#f2f2f2}
+.cell.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:2px 2px 14px}
+.cell.pic span{background:var(--navy);color:#fff;padding:2px;font-size:15px!important}
+.cell.pic.m img{filter:grayscale(.6) brightness(.55)}
+.cell.pic.w{box-shadow:inset 0 0 0 4px var(--line-red)}
+.cell.pic.m::before{content:"✓";position:absolute;top:2px;right:6px;z-index:2;color:#fff;font-size:22px;font-weight:700}
+.credit{max-width:640px;margin:14px auto 0;padding:0 16px;color:var(--muted);font-size:12px}
+.credit a{color:inherit}
 </style>
 <section class="score" aria-label="Scoreboard">
   <button class="pl" data-p="VQ" aria-pressed="false"><div><span class="nm">VQ</span><i>Tap to play as VQ</i></div><b id="w-VQ">0</b></button>
@@ -127,7 +136,7 @@ const DEFAULT_POOL = [
   "Goal horn","Zamboni cheer","T-shirt cannon","Fight after the whistle","Power play goal",
   "Shorthanded goal","Empty-net goal","Hat trick hats on the ice","Puck rings off the post","Goalie freezes the puck",
   "Penalty shot","Video review","Coach's challenge","Organ during a stoppage","Overtime","Shootout","Icing call",
-  "Offside challenge","Too many men","Puck into the stands","Kevin shows off a calendar","Goal song stuck in your head",
+  "Offside challenge","Too many men","Puck into the stands","Goal song stuck in your head",
   "Mascot on the ice","Dance cam","Ice crew shovels","Hit rattles the glass",
   "Slams the penalty box door","Ref gets booed","Goalie pulled","Vintage jersey sighting",
   "Third-period comeback","Standing ovation","Pregame hype video","Mullet sighting","Fan sign shown on the jumbotron",
@@ -147,7 +156,9 @@ const DEFAULT_FANS = [
 const PINNED = ["Fan spills their beer","Fan complains about the wavy glass"];
 const RARE = ["Hat trick hats on the ice","Penalty shot","Shootout","Too many men","Shorthanded goal","Mullet sighting","Wraparound attempt","Fight after the whistle","Overtime","Third-period comeback"];
 const FREE = "Free space: puck drop";
-const KEY = "wild-canadiens-bingo-v8";
+const NORDY = "Nordy";
+const NORDY_IMG = "nordy.jpg";
+const KEY = "wild-canadiens-bingo-v9";
 let player = "VQ";
 try{ player = localStorage.getItem("wc-player")==="JK" ? "JK" : "VQ" }catch(e){}
 const skey = () => KEY+"-"+player;
@@ -161,14 +172,14 @@ let st = { pool: DEFAULT_POOL.slice(), fans: DEFAULT_FANS.slice(), n: 1, claimed
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function roll(){
   const fans = PINNED.concat(shuffle((st.fans.length ? st.fans : DEFAULT_FANS).filter(x=>!PINNED.includes(x))).slice(0,3-PINNED.length));
-  const rest = st.pool.filter(x=>!fans.includes(x));
-  const need = 24 - fans.length;
+  const rest = st.pool.filter(x=>!fans.includes(x) && x!==NORDY);
+  const need = 23 - fans.length;
   const common = rest.filter(x=>!RARE.includes(x));
   const rare = rest.filter(x=>RARE.includes(x));
   const useRare = (Math.random()<0.4 && rare.length) ? 1 : 0;
   let base = common;
   if (base.length < need-useRare) base = base.concat(DEFAULT_POOL.filter(x=>!RARE.includes(x)&&!base.includes(x)&&!fans.includes(x)));
-  const pick = shuffle(base).slice(0,need-useRare).concat(shuffle(rare).slice(0,useRare),fans);
+  const pick = shuffle(base).slice(0,need-useRare).concat(shuffle(rare).slice(0,useRare),fans,[NORDY]);
   pick.splice(0,pick.length,...shuffle(pick));
   st.cells = [];
   for (let i=0;i<25;i++) st.cells.push(i===12 ? {t:FREE,m:true} : {t:pick[i<12?i:i-1],m:false});
@@ -203,6 +214,12 @@ function render(){
       ta.addEventListener('input',()=>{ c.t = ta.value; save() });
       d.appendChild(ta);
     } else {
+      if (c.t===NORDY){
+        d.classList.add('pic');
+        const im = document.createElement('img'); im.src = NORDY_IMG; im.alt = 'Nordy, the Wild mascot';
+        im.onerror = ()=>{ d.classList.remove('pic'); im.remove(); fit() };
+        d.appendChild(im);
+      }
       const s = document.createElement('span'); s.textContent = c.t; d.appendChild(s);
       const toggle = ()=>{ c.m = !c.m; save(); render() };
       d.addEventListener('click',toggle);
@@ -230,7 +247,7 @@ function render(){
 }
 
 function fit(){
-  grid.querySelectorAll('.cell span').forEach(sp=>{
+  grid.querySelectorAll('.cell:not(.pic) span').forEach(sp=>{
     const c = sp.parentElement; let size = 26;
     sp.style.fontSize = size+'px';
     while(size>7 && (sp.scrollHeight > c.clientHeight-12 || sp.scrollWidth > sp.clientWidth+1)){ size--; sp.style.fontSize = size+'px' }
@@ -249,7 +266,7 @@ $('savePool').onclick = ()=>{
 $('resetN').onclick = ()=>{ st.n = 1; save(); render() };
 $('resetPool').onclick = ()=>{ st.pool = DEFAULT_POOL.slice(); st.fans = DEFAULT_FANS.slice(); save(); render() };
 
-const SCORE_KEY = KEY+"-scores";
+const SCORE_KEY = "wild-canadiens-bingo-v8-scores";
 let scores = {VQ:0, JK:0};
 try{ const d = JSON.parse(localStorage.getItem(SCORE_KEY)); if (d){ scores.VQ = d.VQ|0; scores.JK = d.JK|0 } }catch(e){}
 function saveScores(){ try{ localStorage.setItem(SCORE_KEY, JSON.stringify(scores)) }catch(e){} }
