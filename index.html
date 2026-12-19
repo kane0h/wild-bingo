@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wild vs Canadiens bingo</title>
+<meta name="claude:search" content="An interactive 5x5 bingo card for a Minnesota Wild vs Montreal Canadiens game at Grand Casino Arena. Tap a square to mark it, switch to edit mode to rewrite any square, and re-roll the card from an editable pool of spots. Styled like a hockey rink and scoreboard. Also called hockey game bingo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: scoreboard header over an ice-sheet card; red/blue lines mark state. */
+:root{
+  --ice:#eef4f1; --ice-deep:#d9e6df; --navy:#0f2e22; --line-red:#a6192e; --line-blue:#154734; --gold:#eaaa00; --ink:#12261d; --muted:#586b61;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'Barlow',system-ui,sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ice);color:var(--ink);font-family:var(--body);min-height:100%;padding:0 0 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit}
+:focus-visible{outline:3px solid var(--line-blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<style>
+.board{background:var(--navy);color:#fff;border-bottom:6px solid var(--line-red)}
+.board-in{max-width:640px;margin:0 auto;padding:18px 16px 14px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.board h1{font-family:var(--display);font-weight:700;font-size:clamp(32px,8vw,48px);letter-spacing:.04em;text-transform:uppercase;margin:0;line-height:1}
+.board small{display:block;font-family:var(--display);letter-spacing:.14em;text-transform:uppercase;color:#e9c25a;font-size:14px;margin-bottom:4px}
+.stats{display:flex;gap:10px}
+.stat{background:#08190f;border:1px solid #2f5d48;border-radius:6px;padding:6px 12px;text-align:center;min-width:76px}
+.stat b{display:block;font-family:var(--display);font-size:30px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+.stat span{font-family:var(--display);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9fc4b0}
+</style>
+<header class="board">
+  <div class="board-in">
+    <div><small>Grand Casino Arena · Wild vs Canadiens</small><h1>Wild bingo</h1></div>
+    <div class="stats">
+      <div class="stat"><b id="cardn">1</b><span>Card</span></div>
+      <div class="stat"><b id="marked">0</b><span>Marked</span></div>
+      <div class="stat"><b id="bingos">0</b><span>Bingos</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.btn{border:2px solid var(--navy);background:#fff;color:var(--navy);font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:.06em;text-transform:uppercase;padding:8px 14px;border-radius:6px;cursor:pointer;transition:background .15s,color .15s}
+.btn:hover{background:var(--ice-deep)}
+.btn.on{background:var(--navy);color:#fff}
+.btn.red{border-color:var(--line-red);color:var(--line-red)}
+.btn.red:hover{background:#f7e1e5}
+.banner{display:none;margin-bottom:12px;background:var(--line-red);color:#fff;font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.1em;text-transform:uppercase;text-align:center;padding:8px;border-radius:6px}
+.banner.show{display:block}
+.hint{color:var(--muted);font-size:14px;margin:0 0 10px;min-height:20px}
+.rink{position:relative;background:#fff;border:3px solid var(--navy);border-radius:28px;padding:10px;box-shadow:0 10px 30px rgba(15,46,34,.18);overflow:hidden}
+.rink::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(50% - 3px),rgba(166,25,46,.18) calc(50% - 3px),rgba(166,25,46,.18) calc(50% + 3px),transparent calc(50% + 3px))}
+.grid{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cell{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--ice);border:2px solid var(--ice-deep);border-radius:10px;padding:4px;cursor:pointer;color:var(--ink);font-family:var(--display);font-weight:600;font-size:20px;line-height:1.1;text-transform:uppercase;letter-spacing:.02em;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s,color .15s}
+.cell:hover{border-color:var(--line-blue)}
+.cell.free{border-style:dashed;border-color:var(--line-blue)}
+.cell.m{background:var(--line-blue);border-color:var(--navy);color:#fff}
+.cell.m::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 9px,rgba(255,255,255,.07) 9px 10px);pointer-events:none}
+.cell.w{background:var(--line-red);border-color:#5e0e1b}
+.cell span{position:relative;z-index:1;display:block;width:100%;overflow-wrap:normal;word-break:normal}
+.cell textarea{width:100%;height:100%;resize:none;border:0;background:transparent;font:inherit;text-transform:none;text-align:center;color:var(--ink);padding:2px;outline:none}
+.editing .cell{cursor:text;background:#fff;border-color:var(--line-blue);border-style:solid}
+.editing .cell.m,.editing .cell.w{color:var(--ink)}
+.editing .cell.m::after{display:none}
+details{margin-top:18px;background:#fff;border:2px solid var(--ice-deep);border-radius:10px;padding:10px 14px}
+summary{cursor:pointer;font-family:var(--display);font-weight:600;font-size:18px;letter-spacing:.06em;text-transform:uppercase}
+details p{color:var(--muted);font-size:14px;margin:8px 0}
+#pool{width:100%;min-height:220px;border:2px solid var(--ice-deep);border-radius:8px;padding:10px;font:inherit;font-size:15px;line-height:1.5;color:var(--ink);background:var(--ice)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.count{color:var(--muted);font-size:14px}
+.score{max-width:640px;margin:0 auto;padding:14px 16px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pl{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:3px solid var(--ice-deep);border-radius:12px;padding:8px 14px;cursor:pointer;color:var(--ink);text-align:left}
+.pl .nm{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:.06em}
+.pl b{font-family:var(--display);font-size:44px;line-height:1;font-variant-numeric:tabular-nums;color:var(--line-blue)}
+.pl i{display:block;font-style:normal;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-family:var(--display)}
+.pl.me{border-color:var(--gold);background:#fffbea}
+.pl.lead b{color:var(--line-red)}
+.sync{max-width:640px;margin:6px auto 0;padding:0 16px;color:var(--muted);font-size:13px;min-height:18px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;font-family:var(--display);font-weight:600;font-size:22px;letter-spacing:.06em;text-transform:uppercase;padding:10px 20px;border-radius:8px;border-bottom:4px solid var(--gold);display:none;z-index:5}
+.toast.show{display:block}
+.btn.claim{background:var(--gold);border-color:var(--navy);color:var(--navy);display:none}
+.btn.claim.show{display:inline-block}
+</style>
+<section class="score" aria-label="Scoreboard">
+  <button class="pl" data-p="VQ" aria-pressed="false"><div><span class="nm">VQ</span><i>Tap to play as VQ</i></div><b id="w-VQ">0</b></button>
+  <button class="pl" data-p="JK" aria-pressed="false"><div><span class="nm">JK</span><i>Tap to play as JK</i></div><b id="w-JK">0</b></button>
+</section>
+<p class="sync" id="sync"></p>
+<div class="toast" id="toast" role="status"></div>
+<main id="app">
+  <div class="bar">
+    <button class="btn" id="edit" aria-pressed="false">Edit squares</button>
+    <button class="btn" id="roll">New card</button>
+    <button class="btn red" id="clear">Clear marks</button>
+    <button class="btn claim" id="claim">Call bingo</button>
+  </div>
+  <div class="banner" id="banner" role="status">Bingo!</div>
+  <p class="hint" id="hint">Tap a square to mark it.</p>
+  <div class="rink" id="rink"><div class="grid" id="grid"></div></div>
+
+  <details>
+    <summary>Spot pool</summary>
+    <p>One spot per line. New card draws mostly common spots from this list plus 3 fan spots, with at most one rare spot (hat trick, penalty shot, shootout and similar) on about 4 in 10 cards; the center square stays put. Hit Save lists after editing.</p>
+    <textarea id="pool" spellcheck="false" aria-label="Spot pool, one per line"></textarea>
+    <p>Fan spots: every new card gets 3 of these, and the beer spill and wavy glass spots are always on.</p>
+    <textarea id="fans" style="min-height:150px" spellcheck="false" aria-label="Fan spots, one per line"></textarea>
+    <div class="row">
+      <button class="btn on" id="savePool">Save lists</button>
+      <button class="btn red" id="resetScore">Reset scores</button>
+      <button class="btn" id="resetN">Reset card count</button>
+      <button class="btn" id="resetPool">Restore defaults</button>
+      <span class="count" id="poolCount"></span>
+    </div>
+  </details>
+</main>
+
+<script>
+const DEFAULT_POOL = [
+  "Goal horn","Zamboni cheer","T-shirt cannon","Fight after the whistle","Power play goal",
+  "Shorthanded goal","Empty-net goal","Hat trick hats on the ice","Puck rings off the post","Goalie freezes the puck",
+  "Penalty shot","Video review","Coach's challenge","Organ during a stoppage","Overtime","Shootout","Icing call",
+  "Offside challenge","Too many men","Puck into the stands","Kevin shows off a calendar","Goal song stuck in your head",
+  "Mascot on the ice","Dance cam","Ice crew shovels","Hit rattles the glass",
+  "Slams the penalty box door","Ref gets booed","Goalie pulled","Vintage jersey sighting",
+  "Third-period comeback","Standing ovation","Pregame hype video","Mullet sighting","Fan sign shown on the jumbotron",
+  "Fan sings over the anthem","Team chant starts","Rookie scores","Penalty kill cheers",
+  "Fan in opposing jersey","Post-whistle scrum","Jumbotron fan wave","Line change on the fly","Wraparound attempt",
+  "\"Let's Play Hockey!\" call","Sea of green sweaters","Canadiens fan in a red jersey",
+  "Wild goal chant","Canadiens goal, arena goes quiet","\"Let's go Wild!\" chant","State of Hockey shoutout",
+  "Minnesota nice apology","Canadiens power play","Wild kill a penalty","Wild score first","Canadiens score first","Canadiens goalie robs a Wild shot","Quinn Hughes falls",
+  "Lost stick","Broken stick","Roughing penalty","Hooking penalty","Tripping penalty","Slashing penalty","High-sticking penalty","Holding penalty","Interference penalty","Delay of game penalty","Board smash","Lost faceoff","Won faceoff","Faceoff violation, center tossed","Big open-ice hit","Blocked shot","Breakaway","2-on-1 rush","Rebound chance","Puck over the glass","Net knocked off its moorings","Player stays down","Trainer on the ice","Skater falls","Goalie loses his stick","Puck off the crossbar","Shot misses the net","Goalie stops a point-blank shot","Giveaway in the defensive zone","Takeaway at the blue line","Delayed penalty, goalie pulled","Power play ends with no goal","Four-on-four","Stoppage to fix equipment","Helmet comes off","Net-front scramble","Defender clears the puck","Puck hits the netting","Offside whistle","Review upholds the call","Goal waved off","Stick tap for the goalie","Dump and chase","Player trades shoves with a ref"
+];
+const DEFAULT_FANS = [
+  "Fan spills their beer","Fan complains about the wavy glass","Fan gets moved out of someone else's seat","Fan stands and blocks the view, gets yelled at","Fan on their phone during live play",
+  "Fan leaves mid-shift and gets booed","Fan misses the puck coming at them","Fan doesn't stand for the anthem",
+"Usher asks a fan to sit down","Fan gets scolded for the wave",
+  "Fan wearing the wrong team's jersey gets heckled"
+];
+const PINNED = ["Fan spills their beer","Fan complains about the wavy glass"];
+const RARE = ["Hat trick hats on the ice","Penalty shot","Shootout","Too many men","Shorthanded goal","Mullet sighting","Wraparound attempt","Fight after the whistle","Overtime","Third-period comeback"];
+const FREE = "Free space: puck drop";
+const KEY = "wild-canadiens-bingo-v8";
+let player = "VQ";
+try{ player = localStorage.getItem("wc-player")==="JK" ? "JK" : "VQ" }catch(e){}
+const skey = () => KEY+"-"+player;
+const LINES = [];
+for (let r=0;r<5;r++) LINES.push([0,1,2,3,4].map(c=>r*5+c));
+for (let c=0;c<5;c++) LINES.push([0,1,2,3,4].map(r=>r*5+c));
+LINES.push([0,6,12,18,24],[4,8,12,16,20]);
+
+let st = { pool: DEFAULT_POOL.slice(), fans: DEFAULT_FANS.slice(), n: 1, claimed: 0, cells: [], editing:false };
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function roll(){
+  const fans = PINNED.concat(shuffle((st.fans.length ? st.fans : DEFAULT_FANS).filter(x=>!PINNED.includes(x))).slice(0,3-PINNED.length));
+  const rest = st.pool.filter(x=>!fans.includes(x));
+  const need = 24 - fans.length;
+  const common = rest.filter(x=>!RARE.includes(x));
+  const rare = rest.filter(x=>RARE.includes(x));
+  const useRare = (Math.random()<0.4 && rare.length) ? 1 : 0;
+  let base = common;
+  if (base.length < need-useRare) base = base.concat(DEFAULT_POOL.filter(x=>!RARE.includes(x)&&!base.includes(x)&&!fans.includes(x)));
+  const pick = shuffle(base).slice(0,need-useRare).concat(shuffle(rare).slice(0,useRare),fans);
+  pick.splice(0,pick.length,...shuffle(pick));
+  st.cells = [];
+  for (let i=0;i<25;i++) st.cells.push(i===12 ? {t:FREE,m:true} : {t:pick[i<12?i:i-1],m:false});
+}
+function save(){
+  try{ localStorage.setItem(skey(), JSON.stringify({pool:st.pool,fans:st.fans,cells:st.cells,n:st.n,claimed:st.claimed,player})) }catch(e){}
+  try{ window.claude?.hot?.snapshot(()=>({pool:st.pool,fans:st.fans,cells:st.cells,n:st.n,claimed:st.claimed,player})) }catch(e){}
+}
+function load(d){
+  if (d && Array.isArray(d.cells) && d.cells.length===25){ st.cells=d.cells; st.n=d.n|0||1; st.claimed=d.claimed|0; if(Array.isArray(d.pool)&&d.pool.length) st.pool=d.pool; if(Array.isArray(d.fans)&&d.fans.length) st.fans=d.fans; return true }
+  return false
+}
+
+const $ = id => document.getElementById(id);
+const grid = $('grid');
+
+function winning(){
+  const w = new Set(); let n = 0;
+  for (const L of LINES) if (L.every(i=>st.cells[i].m)){ n++; L.forEach(i=>w.add(i)) }
+  return {w,n};
+}
+function render(){
+  const {w,n} = winning();
+  grid.innerHTML = "";
+  st.cells.forEach((c,i)=>{
+    const d = document.createElement('div');
+    d.className = 'cell' + (i===12?' free':'') + (c.m?' m':'') + (w.has(i)?' w':'');
+    d.setAttribute('role','button'); d.tabIndex = 0;
+    if (st.editing){
+      const ta = document.createElement('textarea');
+      ta.value = c.t; ta.setAttribute('aria-label','Square '+(i+1));
+      ta.addEventListener('input',()=>{ c.t = ta.value; save() });
+      d.appendChild(ta);
+    } else {
+      const s = document.createElement('span'); s.textContent = c.t; d.appendChild(s);
+      const toggle = ()=>{ c.m = !c.m; save(); render() };
+      d.addEventListener('click',toggle);
+      d.addEventListener('keydown',e=>{ if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle()} });
+      d.setAttribute('aria-pressed', c.m);
+    }
+    grid.appendChild(d);
+  });
+  $('rink').classList.toggle('editing', st.editing);
+  $('edit').classList.toggle('on', st.editing);
+  $('edit').setAttribute('aria-pressed', st.editing);
+  $('edit').textContent = st.editing ? 'Done editing' : 'Edit squares';
+  $('hint').textContent = st.editing ? 'Click any square and type. Changes save as you go.' : 'Tap a square to mark it.';
+  $('cardn').textContent = st.n;
+  $('marked').textContent = st.cells.filter(c=>c.m).length;
+  $('bingos').textContent = n;
+  const claimed = st.claimed === st.n;
+  $('banner').classList.toggle('show', n>0);
+  $('banner').textContent = (n>1 ? n+' bingos!' : 'Bingo!') + (claimed ? ' Counted.' : ' Hit Call bingo to score it.');
+  $('claim').classList.toggle('show', n>0 && !claimed);
+  renderScore();
+  fit();
+  $('pool').value = st.pool.join('\n'); $('fans').value = st.fans.join('\n');
+  $('poolCount').textContent = st.pool.length + ' spots in pool';
+}
+
+function fit(){
+  grid.querySelectorAll('.cell span').forEach(sp=>{
+    const c = sp.parentElement; let size = 26;
+    sp.style.fontSize = size+'px';
+    while(size>7 && (sp.scrollHeight > c.clientHeight-12 || sp.scrollWidth > sp.clientWidth+1)){ size--; sp.style.fontSize = size+'px' }
+  });
+}
+addEventListener('resize', fit);
+document.fonts?.ready.then(fit);
+$('edit').onclick = ()=>{ st.editing = !st.editing; render() };
+$('roll').onclick = ()=>{ st.n++; roll(); st.editing=false; save(); render() };
+$('clear').onclick = ()=>{ st.cells.forEach((c,i)=>c.m = i===12); save(); render() };
+$('savePool').onclick = ()=>{
+  const p = $('pool').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const f = $('fans').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if (p.length) st.pool = p; if (f.length) st.fans = f; save(); render();
+};
+$('resetN').onclick = ()=>{ st.n = 1; save(); render() };
+$('resetPool').onclick = ()=>{ st.pool = DEFAULT_POOL.slice(); st.fans = DEFAULT_FANS.slice(); save(); render() };
+
+const SCORE_KEY = KEY+"-scores";
+let scores = {VQ:0, JK:0};
+try{ const d = JSON.parse(localStorage.getItem(SCORE_KEY)); if (d){ scores.VQ = d.VQ|0; scores.JK = d.JK|0 } }catch(e){}
+function saveScores(){ try{ localStorage.setItem(SCORE_KEY, JSON.stringify(scores)) }catch(e){} }
+function renderScore(){
+  ['VQ','JK'].forEach(p=>{
+    $('w-'+p).textContent = scores[p]==null ? '–' : scores[p];
+  });
+  document.querySelectorAll('.pl').forEach(b=>{
+    const me = b.dataset.p===player, o = b.dataset.p==='VQ'?'JK':'VQ';
+    b.classList.toggle('me', me); b.setAttribute('aria-pressed', me);
+    b.classList.toggle('lead', (scores[b.dataset.p]|0) > (scores[o]|0));
+    b.querySelector('i').textContent = me ? 'You are playing' : 'Tap to play as '+b.dataset.p;
+  });
+  $('sync').textContent = 'Scores save in this browser on this device.';
+}
+let toastT;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),5000) }
+function loadPlayer(){
+  let ok = false;
+  try{ ok = load(JSON.parse(localStorage.getItem(skey()))) }catch(e){}
+  if (!ok){ st.n = 1; st.claimed = 0; roll() }
+}
+function switchPlayer(p){
+  if (p===player) return;
+  save(); player = p;
+  try{ localStorage.setItem("wc-player", p) }catch(e){}
+  st.editing = false; loadPlayer(); save(); render();
+}
+document.querySelectorAll('.pl').forEach(b=>b.addEventListener('click',()=>switchPlayer(b.dataset.p)));
+$('claim').onclick = ()=>{
+  if (winning().n<1 || st.claimed===st.n) return;
+  scores[player] = (scores[player]|0) + 1; saveScores();
+  st.claimed = st.n; save(); render();
+  toast(player+' called Bingo!');
+};
+let resetArmed = false;
+$('resetScore').onclick = ()=>{
+  const b = $('resetScore');
+  if (!resetArmed){ resetArmed = true; b.textContent = 'Tap again to zero both'; setTimeout(()=>{resetArmed=false;b.textContent='Reset scores'},4000); return }
+  resetArmed = false; b.textContent = 'Reset scores';
+  scores = {VQ:0, JK:0}; saveScores(); renderScore();
+};
+(function boot(){
+  let ok = false;
+  const hot = window.claude?.hot;
+  if (hot?.data && hot.data.player===player) ok = load(hot.data);
+  if (!ok) loadPlayer();
+  render();
+})();
+</script>
+</body>
+</html>
