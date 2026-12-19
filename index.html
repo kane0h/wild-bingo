@@ -91,7 +91,7 @@ details p{color:var(--muted);font-size:14px;margin:8px 0}
 .cell.pic{padding:0;align-items:flex-end}
 .cell.pic{background:#f2f2f2}
 .cell.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:2px 2px 14px}
-.cell.pic span{background:var(--navy);color:#fff;padding:2px;font-size:15px!important}
+.cell.pic span{background:var(--navy);color:#fff;padding:2px;font-size:13px!important;line-height:1.05}
 .cell.pic.m img{filter:grayscale(.6) brightness(.55)}
 .cell.pic.w{box-shadow:inset 0 0 0 4px var(--line-red)}
 .cell.pic.m::before{content:"✓";position:absolute;top:2px;right:6px;z-index:2;color:#fff;font-size:22px;font-weight:700}
@@ -158,7 +158,9 @@ const RARE = ["Hat trick hats on the ice","Penalty shot","Shootout","Too many me
 const FREE = "Free space: puck drop";
 const NORDY = "Nordy";
 const NORDY_IMG = "nordy.jpg";
-const KEY = "wild-canadiens-bingo-v9";
+// Wild roster from api-web.nhle.com/v1/roster/MIN/current (Dec 2026); headshots saved in players/
+const PLAYERS = [{"t": "Boldy scores", "img": "players/8481557.png"}, {"t": "Brink scores", "img": "players/8481553.png"}, {"t": "Coleman scores", "img": "players/8476399.png"}, {"t": "Eriksson Ek scores", "img": "players/8478493.png"}, {"t": "M. Foligno scores", "img": "players/8475220.png"}, {"t": "N. Foligno scores", "img": "players/8473422.png"}, {"t": "Gambrell scores", "img": "players/8479580.png"}, {"t": "Hartman scores", "img": "players/8477451.png"}, {"t": "Kaprizov scores", "img": "players/8478864.png"}, {"t": "McCarron scores", "img": "players/8477446.png"}, {"t": "Shabanov scores", "img": "players/8485702.png"}, {"t": "Sturm scores", "img": "players/8481477.png"}, {"t": "Trenin scores", "img": "players/8478508.png"}, {"t": "Yurov scores", "img": "players/8483525.png"}, {"t": "Bogosian gets a point", "img": "players/8474567.png"}, {"t": "Brodin gets a point", "img": "players/8476463.png"}, {"t": "Faber gets a point", "img": "players/8482122.png"}, {"t": "Hughes gets a point", "img": "players/8480800.png"}, {"t": "Kiersted gets a point", "img": "players/8482641.png"}, {"t": "Maatta gets a point", "img": "players/8476874.png"}, {"t": "Spacek gets a point", "img": "players/8483766.png"}, {"t": "Spurgeon gets a point", "img": "players/8474716.png"}, {"t": "Gustavsson makes a big save", "img": "players/8479406.png"}, {"t": "Wallstedt makes a big save", "img": "players/8482661.png"}];
+const KEY = "wild-canadiens-bingo-v10";
 let player = "VQ";
 try{ player = localStorage.getItem("wc-player")==="JK" ? "JK" : "VQ" }catch(e){}
 const skey = () => KEY+"-"+player;
@@ -173,16 +175,18 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function roll(){
   const fans = PINNED.concat(shuffle((st.fans.length ? st.fans : DEFAULT_FANS).filter(x=>!PINNED.includes(x))).slice(0,3-PINNED.length));
   const rest = st.pool.filter(x=>!fans.includes(x) && x!==NORDY);
-  const need = 23 - fans.length;
+  const nPlayers = 1 + (Math.random()<0.5 ? 1 : 0);
+  const players = shuffle(PLAYERS).slice(0,nPlayers);
+  const need = 23 - fans.length - nPlayers;
   const common = rest.filter(x=>!RARE.includes(x));
   const rare = rest.filter(x=>RARE.includes(x));
   const useRare = (Math.random()<0.4 && rare.length) ? 1 : 0;
   let base = common;
   if (base.length < need-useRare) base = base.concat(DEFAULT_POOL.filter(x=>!RARE.includes(x)&&!base.includes(x)&&!fans.includes(x)));
-  const pick = shuffle(base).slice(0,need-useRare).concat(shuffle(rare).slice(0,useRare),fans,[NORDY]);
+  const pick = shuffle(base).slice(0,need-useRare).concat(shuffle(rare).slice(0,useRare),fans,[NORDY],players);
   pick.splice(0,pick.length,...shuffle(pick));
   st.cells = [];
-  for (let i=0;i<25;i++) st.cells.push(i===12 ? {t:FREE,m:true} : {t:pick[i<12?i:i-1],m:false});
+  for (let i=0;i<25;i++){ const x = pick[i<12?i:i-1]; st.cells.push(i===12 ? {t:FREE,m:true} : typeof x==='object' ? {t:x.t,img:x.img,m:false} : {t:x,m:false}) }
 }
 function save(){
   try{ localStorage.setItem(skey(), JSON.stringify({pool:st.pool,fans:st.fans,cells:st.cells,n:st.n,claimed:st.claimed,player})) }catch(e){}
@@ -214,9 +218,10 @@ function render(){
       ta.addEventListener('input',()=>{ c.t = ta.value; save() });
       d.appendChild(ta);
     } else {
-      if (c.t===NORDY){
+      const src = c.img || (c.t===NORDY ? NORDY_IMG : null);
+      if (src){
         d.classList.add('pic');
-        const im = document.createElement('img'); im.src = NORDY_IMG; im.alt = 'Nordy, the Wild mascot';
+        const im = document.createElement('img'); im.src = src; im.alt = c.t===NORDY ? 'Nordy, the Wild mascot' : c.t;
         im.onerror = ()=>{ d.classList.remove('pic'); im.remove(); fit() };
         d.appendChild(im);
       }
