@@ -117,9 +117,10 @@ details p{color:var(--muted);font-size:14px;margin:8px 0}
 
   <details>
     <summary>Spot pool</summary>
-    <p>One spot per line. New card draws mostly common spots from this list plus 3 fan spots, with at most one rare spot (hat trick, penalty shot, shootout and similar) on about 4 in 10 cards; the center square stays put. Hit Save lists after editing.</p>
+    <p>One spot per line. New card draws mostly common spots from this list plus 5 easy spots and 1 fan spot, with at most one rare spot (hat trick, penalty shot, shootout and similar) on about 4 in 10 cards; the center square stays put. Hit Save lists after editing.</p>
     <textarea id="pool" spellcheck="false" aria-label="Spot pool, one per line"></textarea>
-    <p>Fan spots: every new card gets 3 of these, and the beer spill and wavy glass spots are always on.</p>
+    <p>Easy spots (always 5 per card): whistle stoppage, TV timeout, team timeout, ice crew shovels, center tossed from a faceoff, icing, offside whistle, goalie freezes the puck.</p>
+    <p>Fan spots: every new card gets 1 of these.</p>
     <textarea id="fans" style="min-height:150px" spellcheck="false" aria-label="Fan spots, one per line"></textarea>
     <div class="row">
       <button class="btn on" id="savePool">Save lists</button>
@@ -140,7 +141,7 @@ const DEFAULT_POOL = [
   "Mascot on the ice","Dance cam","Ice crew shovels","Hit rattles the glass",
   "Slams the penalty box door","Ref gets booed","Goalie pulled","Vintage jersey sighting",
   "Third-period comeback","Standing ovation","Pregame hype video","Mullet sighting","Fan sign shown on the jumbotron",
-  "Fan sings over the anthem","Team chant starts","Rookie scores","Penalty kill cheers",
+  "Team chant starts","Rookie scores","Penalty kill cheers",
   "Fan in opposing jersey","Post-whistle scrum","Jumbotron fan wave","Line change on the fly","Wraparound attempt",
   "\"Let's Play Hockey!\" call","Sea of green sweaters","Canadiens fan in a red jersey",
   "Wild goal chant","Canadiens goal, arena goes quiet","\"Let's go Wild!\" chant","State of Hockey shoutout",
@@ -153,10 +154,14 @@ const DEFAULT_FANS = [
 "Usher asks a fan to sit down","Fan gets scolded for the wave",
   "Fan wearing the wrong team's jersey gets heckled"
 ];
-const PINNED = ["Fan spills their beer","Fan complains about the wavy glass"];
+const PINNED = [];
+const FANS_PER_CARD = 1;
 const RARE = ["Hat trick hats on the ice","Penalty shot","Shootout","Too many men","Shorthanded goal","Mullet sighting","Wraparound attempt","Fight after the whistle","Overtime","Third-period comeback"];
 const FREE = "Free space: puck drop";
 const NORDY = "Nordy";
+// Easy squares: every card gets 3 of these
+const EASY = ["Whistle stoppage","TV timeout","Team calls a timeout","Ice crew shovels","Faceoff violation, center tossed","Icing call","Offside whistle","Goalie freezes the puck"];
+const EASY_PER_CARD = 5;
 const NORDY_IMG = "nordy.jpg";
 // Wild roster from api-web.nhle.com/v1/roster/MIN/current (Dec 2026); headshots saved in players/
 const PLAYERS = [{"t": "Boldy on ice", "img": "players/8481557.png"}, {"t": "Brink on ice", "img": "players/8481553.png"}, {"t": "Coleman on ice", "img": "players/8476399.png"}, {"t": "Eriksson Ek on ice", "img": "players/8478493.png"}, {"t": "M. Foligno on ice", "img": "players/8475220.png"}, {"t": "N. Foligno on ice", "img": "players/8473422.png"}, {"t": "Gambrell on ice", "img": "players/8479580.png"}, {"t": "Hartman on ice", "img": "players/8477451.png"}, {"t": "Kaprizov on ice", "img": "players/8478864.png"}, {"t": "McCarron on ice", "img": "players/8477446.png"}, {"t": "Shabanov on ice", "img": "players/8485702.png"}, {"t": "Sturm on ice", "img": "players/8481477.png"}, {"t": "Trenin on ice", "img": "players/8478508.png"}, {"t": "Yurov on ice", "img": "players/8483525.png"}, {"t": "Bogosian on ice", "img": "players/8474567.png"}, {"t": "Brodin on ice", "img": "players/8476463.png"}, {"t": "Faber on ice", "img": "players/8482122.png"}, {"t": "Hughes on ice", "img": "players/8480800.png"}, {"t": "Kiersted on ice", "img": "players/8482641.png"}, {"t": "Maatta on ice", "img": "players/8476874.png"}, {"t": "Spacek on ice", "img": "players/8483766.png"}, {"t": "Spurgeon on ice", "img": "players/8474716.png"}, {"t": "Gustavsson on ice", "img": "players/8479406.png"}, {"t": "Wallstedt on ice", "img": "players/8482661.png"}];
@@ -173,17 +178,18 @@ let st = { pool: DEFAULT_POOL.slice(), fans: DEFAULT_FANS.slice(), n: 1, claimed
 
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function roll(){
-  const fans = PINNED.concat(shuffle((st.fans.length ? st.fans : DEFAULT_FANS).filter(x=>!PINNED.includes(x))).slice(0,3-PINNED.length));
-  const rest = st.pool.filter(x=>!fans.includes(x) && x!==NORDY);
+  const fans = PINNED.concat(shuffle((st.fans.length ? st.fans : DEFAULT_FANS).filter(x=>!PINNED.includes(x))).slice(0,FANS_PER_CARD-PINNED.length));
+  const easy = shuffle(EASY).slice(0,EASY_PER_CARD);
+  const rest = st.pool.filter(x=>!fans.includes(x) && x!==NORDY && !EASY.includes(x));
   const nPlayers = 1 + (Math.random()<0.5 ? 1 : 0);
   const players = shuffle(PLAYERS).slice(0,nPlayers);
-  const need = 23 - fans.length - nPlayers;
+  const need = 23 - fans.length - nPlayers - easy.length;
   const common = rest.filter(x=>!RARE.includes(x));
   const rare = rest.filter(x=>RARE.includes(x));
   const useRare = (Math.random()<0.4 && rare.length) ? 1 : 0;
   let base = common;
-  if (base.length < need-useRare) base = base.concat(DEFAULT_POOL.filter(x=>!RARE.includes(x)&&!base.includes(x)&&!fans.includes(x)));
-  const pick = shuffle(base).slice(0,need-useRare).concat(shuffle(rare).slice(0,useRare),fans,[NORDY],players);
+  if (base.length < need-useRare) base = base.concat(DEFAULT_POOL.filter(x=>!RARE.includes(x)&&!base.includes(x)&&!fans.includes(x)&&!EASY.includes(x)));
+  const pick = shuffle(base).slice(0,need-useRare).concat(shuffle(rare).slice(0,useRare),fans,[NORDY],players,easy);
   pick.splice(0,pick.length,...shuffle(pick));
   st.cells = [];
   for (let i=0;i<25;i++){ const x = pick[i<12?i:i-1]; st.cells.push(i===12 ? {t:FREE,m:true} : typeof x==='object' ? {t:x.t,img:x.img,m:false} : {t:x,m:false}) }
